@@ -158,12 +158,16 @@ export async function fetchLive(source) {
       scraped_at: new Date().toISOString()
     };
 
-    // Cache the result if TTL > 0
+    // Cache the result if TTL > 0 (don't fail live fetch if Redis is unavailable)
     if (source.redis?.key && source.redis.ttl_hours > 0) {
-      const redis = await getRedis();
-      const ttlSeconds = source.redis.ttl_hours * 3600;
-      await redis.set(source.redis.key, JSON.stringify(result), { EX: ttlSeconds });
-      console.log(`[WebCache] Cached live result → ${source.redis.key} (TTL: ${source.redis.ttl_hours}h)`);
+      try {
+        const redis = await getRedis();
+        const ttlSeconds = source.redis.ttl_hours * 3600;
+        await redis.set(source.redis.key, JSON.stringify(result), { EX: ttlSeconds });
+        console.log(`[WebCache] Cached live result → ${source.redis.key} (TTL: ${source.redis.ttl_hours}h)`);
+      } catch (cacheErr) {
+        console.warn('[WebCache] Redis set error:', cacheErr.message);
+      }
     }
 
     return result;

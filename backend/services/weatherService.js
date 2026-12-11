@@ -71,7 +71,7 @@ export async function fetchCampusWeather() {
 
   // 2. Check Redis cache
   try {
-    if (redisClient?.isOpen) {
+    if (redisClient?.isReady) {
       const cached = await redisClient.get(CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached);
@@ -120,7 +120,7 @@ export async function fetchCampusWeather() {
 
     // Update Redis cache (TTL 15 minutes)
     try {
-      if (redisClient?.isOpen) {
+      if (redisClient?.isReady) {
         await redisClient.setEx(CACHE_KEY, 900, JSON.stringify(weatherPayload));
       }
     } catch (cacheErr) {
